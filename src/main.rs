@@ -22,6 +22,73 @@ struct Invocation {
     command: String,
     /// The work or release the command was invoked on.
     subject: Value,
+    /// The language kilna's window is read in, as the base of its tag
+    /// (`en`, `ru`); none from a kilna older than 0.176.
+    #[serde(default)]
+    language: Option<String>,
+}
+
+/// The languages this plugin answers in; English for any other.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Language {
+    English,
+    Russian,
+}
+
+impl Language {
+    fn of(tag: Option<&str>) -> Self {
+        let base = tag
+            .unwrap_or_default()
+            .split(['-', '_'])
+            .next()
+            .unwrap_or_default()
+            .trim()
+            .to_ascii_lowercase();
+        if base == "ru" {
+            Self::Russian
+        } else {
+            Self::English
+        }
+    }
+
+    fn nothing_written(self) -> String {
+        match self {
+            Self::English => "Nothing written yet.".into(),
+            Self::Russian => "Пока ничего не написано.".into(),
+        }
+    }
+
+    fn counted(self, words: usize, lines: usize, role: &str, minutes: u64) -> String {
+        match self {
+            Self::English => format!(
+                "{words} words over {lines} lines in the {role} — about {minutes} min to read."
+            ),
+            Self::Russian => format!(
+                "{words} {} в {lines} {} ({role}) — читать около {minutes} мин.",
+                russian_plural(words, "слово", "слова", "слов"),
+                russian_plural(lines, "строке", "строках", "строках"),
+            ),
+        }
+    }
+}
+
+/// The form a Russian noun takes after a number: one, a few, many.
+fn russian_plural(
+    count: usize,
+    one: &'static str,
+    few: &'static str,
+    many: &'static str,
+) -> &'static str {
+    let (tens, units) = (count % 100, count % 10);
+    if (11..=14).contains(&tens) {
+        many
+    } else if units == 1 {
+        one
+    } else if (2..=4).contains(&units) {
+        few
+    } else {
+        many
+    }
 }
 
 #[derive(Debug, Default, Serialize)]
@@ -76,6 +143,7 @@ fn run() {
         Ok(invocation) => invocation,
         Err(error) => fail(&format!("could not read the request: {error}")),
     };
+    let language = Language::of(invocation.language.as_deref());
 
     // kilna sends every role's latest body under `bodies`.
     let bodies = invocation
@@ -93,7 +161,7 @@ fn run() {
         .max_by_key(|(_, text)| text.chars().count())
     else {
         emit(Outcome {
-            message: Some("Nothing written yet.".into()),
+            message: Some(language.nothing_written()),
             ..Default::default()
         });
         return;
@@ -110,9 +178,7 @@ fn run() {
 
     emit(Outcome {
         meta,
-        message: Some(format!(
-            "{words} words over {lines} lines in the {role} — about {minutes} min to read."
-        )),
+        message: Some(language.counted(words, lines, &role, minutes)),
         error: None,
     });
 }
@@ -160,6 +226,32 @@ mod tests {
     #[test]
     fn cyrillic_counts_the_same_as_latin() {
         assert_eq!(count_words("тёплые соты горят"), 3);
+    }
+
+    #[test]
+    fn it_answers_in_the_language_kilna_names() {
+        assert_eq!(Language::of(Some("ru-RU")), Language::Russian);
+        assert_eq!(Language::of(Some("de")), Language::English);
+        assert_eq!(Language::of(None), Language::English);
+        assert_eq!(
+            Language::Russian.counted(21, 3, "lyrics", 1),
+            "21 слово в 3 строках (lyrics) — читать около 1 мин."
+        );
+        assert_eq!(
+            Language::Russian.counted(12, 1, "text", 1),
+            "12 слов в 1 строке (text) — читать около 1 мин."
+        );
+        assert_eq!(
+            Language::English.counted(4, 2, "lyrics", 1),
+            "4 words over 2 lines in the lyrics — about 1 min to read."
+        );
+    }
+
+    #[test]
+    fn an_invocation_from_an_older_kilna_names_no_language() {
+        let invocation: Invocation =
+            serde_json::from_str(r#"{"command":"count","subject":{}}"#).unwrap();
+        assert_eq!(invocation.language, None);
     }
 
     #[test]
