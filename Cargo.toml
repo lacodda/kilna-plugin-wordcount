@@ -1,6 +1,6 @@
 [package]
 name = "kilna-plugin-wordcount"
-version = "0.1.0"
+version = "0.2.0"
 description = "Counts words, lines and reading time for a work in kilna."
 authors = ["Kirill Lakhtachev <lahtachev@gmail.com>"]
 license = "MIT"
