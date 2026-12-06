@@ -23,6 +23,10 @@ kilna shows a **Count words** button on every work once it is installed.
 
 It measures the longest body the work has. A song's lyrics rather than its style prompt; a chapter's text rather than its outline. Picking by role name would tie the plugin to one craft.
 
+## Language
+
+Its button and its description come in English and Russian, from the manifest's words by language. What it says after a count follows the language kilna's window is read in - kilna 0.176 and newer name it in every invocation as `language` - in English or Russian, and in English for any other language or an older kilna.
+
 ## The protocol
 
 A plugin is an ordinary executable. kilna runs it twice:
@@ -45,7 +49,7 @@ The manifest declares a protocol version, a name, and the commands it contribute
 }
 ```
 
-An invocation arrives as `{"command": "count", "target": "work", "subject": {…}}`, where `subject` is the row plus a `bodies` object holding each version role's latest text. The reply may carry `meta` (merged into the row — a plugin can add and overwrite its own keys but never clear the rest), `message` (shown to the user), or `error`.
+An invocation arrives as `{"command": "count", "target": "work", "subject": {…}, "language": "en"}`, where `subject` is the row plus a `bodies` object holding each version role's latest text. The reply may carry `meta` (merged into the row — a plugin can add and overwrite its own keys but never clear the rest), `message` (shown to the user), or `error`.
 
 Plugins live for the duration of one call. Nothing here starts a service.
 
@@ -57,6 +61,8 @@ cargo test
 ```
 
 Requires Rust 1.85 or newer.
+
+Read in Russian: [docs/ru/README.md](docs/ru/README.md).
 
 ## License
 
