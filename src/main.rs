@@ -119,6 +119,7 @@ fn manifest() -> String {
         "protocol_version": PROTOCOL_VERSION,
         "name": "wordcount",
         "version": env!("CARGO_PKG_VERSION"),
+        "repository": env!("CARGO_PKG_REPOSITORY"),
         "description": "Counts words, lines and reading time for the current draft.",
         "descriptions": { "ru": "Считает слова, строки и время чтения текущего черновика." },
         "commands": [{
